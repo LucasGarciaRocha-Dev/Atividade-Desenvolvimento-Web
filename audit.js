@@ -1,7 +1,8 @@
-const { PrismaClient } = require('@prisma/client');
-const { registerUser, authenticateUser } = require('./auth');
-
-const prisma = new PrismaClient();
+const {
+  registerUser,
+  authenticateUser,
+  prisma
+} = require('./auth');
 
 async function runSecurityAudit() {
   await prisma.user.deleteMany({
