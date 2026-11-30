@@ -1,46 +1,45 @@
-const {
-  registerUser,
-  authenticateUser,
-  prisma
-} = require('./auth');
+const { PrismaClient } = require('@prisma/client');
+const { registerUser, authenticateUser } = require('./auth');
+
+const prisma = new PrismaClient();
 
 async function runSecurityAudit() {
   await prisma.user.deleteMany({
-    where: { email: 'carlos@sec.org' }
+    where: { email: 'mariana@sec.org' }
   });
 
   const registered = await registerUser(
-    'Carlos Silveira',
-    'carlos@sec.org',
-    'SuperSecretPass123!'
+    'Mariana Oliveira',
+    'mariana@sec.org',
+    'MarianaSenha123!'
   );
-  console.log('1. Usuário registrado (payload higienizado sem senha):', registered);
+  console.log('Usuário cadastrado:', registered);
 
   const rawRecords = await prisma.$queryRaw`
-    SELECT email, password FROM User WHERE email = 'carlos@sec.org'
+    SELECT email, password FROM User WHERE email = 'mariana@sec.org'
   `;
   const hash = rawRecords[0].password;
 
-  console.log('\n2. Registro bruto no banco:', rawRecords[0]);
-  console.log('   Prefixo Bcrypt ($2b$):', hash.startsWith('$2b$'));
-  console.log('   Tamanho total do hash (esperado 60):', hash.length);
+  console.log('\nHash no banco:', rawRecords[0]);
+  console.log('Prefixo bcrypt:', hash.startsWith('$2b$'));
+  console.log('Tamanho do hash:', hash.length);
 
-  const authSuccess = await authenticateUser('carlos@sec.org', 'SuperSecretPass123!');
-  console.log('\n3. Autenticação bem-sucedida para:', authSuccess.email);
+  const authSuccess = await authenticateUser('mariana@sec.org', 'MarianaSenha123!');
+  console.log('\nLogin realizado:', authSuccess.email);
 
   try {
-    await authenticateUser('carlos@sec.org', 'SenhaErrada999');
+    await authenticateUser('mariana@sec.org', 'SenhaErrada999');
   } catch (error) {
-    console.log('4. Falha esperada (senha errada):', error.message);
+    console.log('Senha incorreta:', error.message);
   }
 
   try {
-    await authenticateUser('naoexiste@sec.org', 'SuperSecretPass123!');
+    await authenticateUser('naoexiste@sec.org', 'MarianaSenha123!');
   } catch (error) {
-    console.log('5. Falha esperada (e-mail inexistente):', error.message);
+    console.log('Usuário inexistente:', error.message);
   }
 }
 
 runSecurityAudit()
-  .catch((err) => console.error('Erro na auditoria:', err))
+  .catch((err) => console.error('Erro:', err))
   .finally(async () => await prisma.$disconnect());

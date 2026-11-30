@@ -1,15 +1,14 @@
 const { PrismaClient } = require('@prisma/client');
-const bcrypt = require('bcrypt');
+
 const prisma = new PrismaClient();
 
 async function main() {
-    const hashedPassword = await bcrypt.hash('MinhaSenha123', 12);
 
     const novoUsuario = await prisma.user.create({
         data: {
             name: 'João da Silva',
-            email:('joaodasilva@gmail.com'),
-            password: hashedPassword,
+            email: 'joaodasilva@gmail.com',
+            password: 'SenhaDificil123',
             tasks: {
                 create: [
                     { title: 'Estudar lógica de programação', completed: true },
@@ -20,11 +19,7 @@ async function main() {
         include: { tasks: true }
     });
 
-    
- const { password, ...usuarioSemSenha } = novoUsuario;
-  console.log('Usuário criado com sucesso:', usuarioSemSenha);
-  console.log('Senha incorreta confere?', await bcrypt.compare('senhaErrada', novoUsuario.password));
-  console.log('Senha correta confere?', await bcrypt.compare('MinhaSenha123', novoUsuario.password));
+    console.log('Usuário criado com sucesso:', novoUsuario);
 
 
     const tarefas = await prisma.task.findMany({
@@ -44,7 +39,14 @@ async function main() {
     await prisma.user.delete({
         where: { id: novoUsuario.id }
     });
+
     console.log('Usuário e suas tarefas excluídos com sucesso.');
+    
+    const tarefasRestantes = await prisma.task.findMany({
+        where: { userId: novoUsuario.id }
+    });
+
+    console.log('Tarefas restantes:', tarefasRestantes);
 
 }
 

@@ -44,6 +44,5 @@ async function authenticateUser(email, plainPassword) {
 
 module.exports = {
   registerUser,
-  authenticateUser,
-  prisma
+  authenticateUser
 };
